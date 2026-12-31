@@ -967,9 +967,9 @@ dialog h2 {
   .topbar {
     position: static;
     flex-shrink: 0;
-    height: var(--topbar-h);
+    height: calc(var(--topbar-h) + env(safe-area-inset-top));
     width: 100%;
-    padding: 0 12px;
+    padding: env(safe-area-inset-top) 12px 0;
     background: var(--bg);
     border-bottom: 1px solid var(--line);
   }
@@ -1296,6 +1296,18 @@ dialog h2 {
 
   .toast {
     bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+  }
+}
+
+@media (max-width: 760px) and (display-mode: standalone) {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    position: fixed;
+    inset: 0;
   }
 }
 
