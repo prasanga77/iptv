@@ -25,6 +25,8 @@ const els = {
   pipBtn: $("#pipBtn"),
   fullscreenBtn: $("#fullscreenBtn"),
   retryBtn: $("#retryBtn"),
+  copyUrlBtn: $("#copyUrlBtn"),
+  errorLabel: $("#errorLabel"),
   errorNextBtn: $("#errorNextBtn"),
   favStrip: $("#favoritesStrip"),
   favCount: $("#favCount"),
@@ -436,6 +438,26 @@ function destroyHls() {
   }
 }
 
+function resolvePlayUrl(url) {
+  if (location.protocol === "https:" && /^http:\/\//i.test(url)) {
+    return {
+      playUrl: url.replace(/^http:\/\//i, "https://"),
+      upgradedHttp: true,
+    };
+  }
+  return { playUrl: url, upgradedHttp: false };
+}
+
+function showStreamError(c, upgradedHttp = false) {
+  if (els.errorLabel) {
+    els.errorLabel.textContent =
+      upgradedHttp || (location.protocol === "https:" && /^http:\/\//i.test(c?.url || ""))
+        ? "Blocked on HTTPS (HTTP stream)"
+        : "Stream unavailable";
+  }
+  setStageState("error");
+}
+
 function play(c) {
   if (!c) return;
   state.current = c;
@@ -446,12 +468,14 @@ function play(c) {
 
   destroyHls();
   const video = els.video;
-  const isM3u8 = /\.m3u8($|\?)/i.test(c.url);
+  const { playUrl, upgradedHttp } = resolvePlayUrl(c.url);
+  const isM3u8 = /\.m3u8($|\?)/i.test(playUrl);
+  state.currentUpgradedHttp = upgradedHttp;
 
   if (window.Hls && Hls.isSupported() && isM3u8) {
     const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
     state.hls = hls;
-    hls.loadSource(c.url);
+    hls.loadSource(playUrl);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       video.play().catch(() => setStageState("paused"));
@@ -462,11 +486,11 @@ function play(c) {
         hls.recoverMediaError();
       } else {
         destroyHls();
-        setStageState("error");
+        showStreamError(c, upgradedHttp);
       }
     });
   } else {
-    video.src = c.url;
+    video.src = playUrl;
     video.play().catch(() => setStageState("paused"));
   }
 
@@ -566,7 +590,9 @@ els.video.addEventListener("pause", () => {
   }
 });
 els.video.addEventListener("error", () => {
-  if (state.current && !state.hls) setStageState("error");
+  if (state.current && !state.hls) {
+    showStreamError(state.current, state.currentUpgradedHttp);
+  }
 });
 
 // Controls
@@ -577,6 +603,15 @@ els.prevBtn.addEventListener("click", () => stepChannel(-1));
 els.nextBtn.addEventListener("click", () => stepChannel(1));
 els.retryBtn.addEventListener("click", () => {
   if (state.current) play(state.current);
+});
+els.copyUrlBtn?.addEventListener("click", async () => {
+  if (!state.current) return;
+  try {
+    await navigator.clipboard.writeText(state.current.url);
+    toast("Stream URL copied");
+  } catch {
+    toast("Could not copy URL");
+  }
 });
 els.errorNextBtn.addEventListener("click", () => stepChannel(1));
 
@@ -799,7 +834,15 @@ els.brandBtn?.addEventListener("click", () => {
   els.channelList.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+// Set full absolute URL for social preview image dynamically
+function syncMetaImage() {
+  const imageUrl = new URL("prasangas_iptv.webp", location.href).href;
+  document.querySelector('meta[property="og:image"]')?.setAttribute("content", imageUrl);
+  document.querySelector('meta[name="twitter:image"]')?.setAttribute("content", imageUrl);
+}
+
 // Init
+syncMetaImage();
 setMobileTab("channels");
 loadSavedFilters();
 fetchMetadata();

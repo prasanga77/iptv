@@ -15,10 +15,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Prasanga's IPTV" />
     <meta property="og:description" content="Personal live television player" />
-    <meta property="og:image" content="prasangas_iptv.webp" />
+    <meta property="og:image" content="https://prasanga77.github.io/iptv/prasangas_iptv.webp" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Prasanga's IPTV" />
-    <meta name="twitter:image" content="prasangas_iptv.webp" />
+    <meta name="twitter:image" content="https://prasanga77.github.io/iptv/prasangas_iptv.webp" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -53,9 +53,10 @@
             </div>
 
             <div class="stage-overlay error-overlay">
-              <p class="error-label">Stream unavailable</p>
+              <p class="error-label" id="errorLabel">Stream unavailable</p>
               <div class="error-actions">
                 <button class="btn-subtle" id="retryBtn" type="button">Retry</button>
+                <button class="btn-subtle" id="copyUrlBtn" type="button">Copy URL</button>
                 <button class="btn-accent" id="errorNextBtn" type="button">Next</button>
               </div>
             </div>
