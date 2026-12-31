@@ -615,13 +615,97 @@ els.copyUrlBtn?.addEventListener("click", async () => {
 });
 els.errorNextBtn.addEventListener("click", () => stepChannel(1));
 
-els.fullscreenBtn.addEventListener("click", () => {
-  if (document.fullscreenElement) {
-    document.exitFullscreen?.();
-  } else {
-    (els.stage.requestFullscreen || els.stage.webkitRequestFullscreen)?.call(els.stage);
+function isPseudoFullscreen() {
+  return els.stage.classList.contains("is-fullscreen");
+}
+
+function syncFullscreenIcon() {
+  const active =
+    Boolean(document.fullscreenElement || document.webkitFullscreenElement) ||
+    isPseudoFullscreen();
+  els.fullscreenBtn.textContent = active ? "✕" : "⛶";
+  els.fullscreenBtn.setAttribute(
+    "aria-label",
+    active ? "Exit fullscreen" : "Enter fullscreen",
+  );
+}
+
+async function toggleFullscreen() {
+  const video = els.video;
+  const stage = els.stage;
+
+  // Exit if currently in any fullscreen mode
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    try {
+      await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
+    } catch {
+      // Ignore exit errors.
+    }
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      // Not supported on all devices.
+    }
+    syncFullscreenIcon();
+    return;
   }
+
+  if (isPseudoFullscreen()) {
+    stage.classList.remove("is-fullscreen");
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      // Not supported on all devices.
+    }
+    syncFullscreenIcon();
+    return;
+  }
+
+  // Standard Fullscreen API (Android Chrome, desktop browsers)
+  const reqFs = stage.requestFullscreen || stage.webkitRequestFullscreen;
+  if (reqFs) {
+    try {
+      await reqFs.call(stage);
+      try {
+        await screen.orientation?.lock?.("landscape");
+      } catch {
+        // Orientation lock is optional (desktop / unsupported browsers).
+      }
+      syncFullscreenIcon();
+      return;
+    } catch {
+      // Fall through to iOS video fullscreen or CSS fallback.
+    }
+  }
+
+  // iOS Safari native video fullscreen (works like YouTube on iPhone)
+  if (typeof video.webkitEnterFullscreen === "function" && video.readyState >= 1) {
+    try {
+      video.webkitEnterFullscreen();
+      return;
+    } catch {
+      // Fall through to CSS fallback.
+    }
+  }
+
+  // CSS pseudo-fullscreen fallback (mobile webviews / idle state)
+  stage.classList.add("is-fullscreen");
+  syncFullscreenIcon();
+}
+
+els.fullscreenBtn.addEventListener("click", toggleFullscreen);
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) {
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      // Ignore.
+    }
+  }
+  syncFullscreenIcon();
 });
+document.addEventListener("webkitfullscreenchange", syncFullscreenIcon);
+els.video.addEventListener("webkitendfullscreen", syncFullscreenIcon);
 
 if (document.pictureInPictureEnabled) {
   els.pipBtn.hidden = false;
@@ -768,6 +852,10 @@ document.addEventListener("keydown", (e) => {
   const tag = document.activeElement?.tagName;
   const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 
+  if (e.key === "Escape" && isPseudoFullscreen()) {
+    toggleFullscreen();
+    return;
+  }
   if (e.key === "/" && !typing) {
     e.preventDefault();
     els.search.focus();

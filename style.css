@@ -102,15 +102,19 @@ button:disabled {
 }
 
 .brand-text strong {
+  display: block;
   font-size: 15px;
   font-weight: 800;
+  line-height: 1.05;
   letter-spacing: -0.02em;
   color: var(--text);
 }
 
 .brand-text small {
+  display: block;
   font-size: 10px;
   font-weight: 800;
+  line-height: 1.05;
   letter-spacing: 0.14em;
   color: var(--accent);
   margin-top: 2px;
@@ -257,6 +261,37 @@ button:disabled {
   width: 100%;
   background: #050506;
   overflow: hidden;
+}
+
+.player-stage.is-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  background: #000 !important;
+}
+
+.player-stage:fullscreen,
+.player-stage:-webkit-full-screen {
+  width: 100vw;
+  height: 100dvh;
+  background: #000;
+}
+
+/* Rotate CSS fullscreen horizontally on portrait phones */
+@media (max-width: 900px) and (orientation: portrait) {
+  .player-stage.is-fullscreen {
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100dvh !important;
+    height: 100vw !important;
+    transform: translate(-50%, -50%) rotate(90deg) !important;
+  }
 }
 
 .player-stage video {
@@ -1002,12 +1037,16 @@ dialog h2 {
   }
 
   .brand-text strong {
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
   }
 
   .brand-text small {
     font-size: 9px;
+    font-weight: 800;
     letter-spacing: 0.12em;
+    color: var(--accent);
   }
 
   .add-btn {
